@@ -1,0 +1,38 @@
+# Ponto Clock-in (Android)
+
+Aplicativo Android nativo (Kotlin + Jetpack Compose + Material 3 + Room) para marcação rápida de ponto, com decisão automática de **Entrada/Saída**, lembretes automáticos para o próximo **Clock-in** nos dias em que houver entrada, e visualização/edição completa do dia atual e de dias anteriores.
+
+## Funcionalidades
+
+- **Tela inicial ultrarrápida**: relógio ao vivo e botão principal **Clock-in** que registra imediatamente a hora atual com retorno tátil e decide automaticamente se a batida é **Entrada** ou **Saída**.
+- **Notificação automática do próximo Clock-in**: dispara somente nos dias em que você registrar uma **Entrada**. Agenda via `AlarmManager` (com restauração automática após reinicialização do aparelho via `BootCompletedReceiver`):
+  - 1ª Entrada → avisa a **Saída (Intervalo)** após o 1º turno (padrão: 4h).
+  - Saída (Intervalo) → avisa a **Entrada (Retorno)** após o intervalo (padrão: 1h).
+  - 2ª Entrada → avisa a **Saída (Fim do expediente)** após o 2º turno (padrão: 4h).
+  - Ao editar ou excluir batidas de hoje, o lembrete é recalculado automaticamente.
+- **Configurações flexíveis**: ícone de engrenagem no topo permite ajustar a duração do 1º turno, intervalo, 2º turno, antecedência da notificação (em minutos) e ativar/desativar avisos.
+- **Visualização e edição de hoje e dias anteriores**:
+  - Na aba **Clock-in**, visualize, adicione, altere (horário, tipo Entrada/Saída e observação) ou exclua batidas de hoje.
+  - Na aba **Histórico**, navegue por qualquer data anterior usando as setas ou o seletor de calendário, veja o resumo de horas trabalhadas por dia e edite ou lance batidas retroativas.
+
+## Requisitos para compilar
+
+- **Android Studio** Ladybug (2024.2) ou mais recente
+- **JDK 17**
+- **Android SDK 35** (`minSdk = 26`, Android 8.0+)
+
+## Como abrir e executar
+
+1. Extraia o arquivo `PontoClockIn-Android.zip`.
+2. Abra a pasta `PontoClockIn` no **Android Studio** (*File > Open*).
+3. Aguarde a sincronização automática do Gradle.
+4. Conecte um dispositivo Android (ou inicie um emulador) e clique em **Run** (`Shift + F10`).
+5. Na primeira abertura em Android 13+, permita as notificações para receber os lembretes do próximo Clock-in.
+
+## Estrutura do projeto
+
+- `data/` — Banco local Room (`TimePunchEntity`, `TimePunchDao`, `PontoDatabase`), preferências de jornada (`SchedulePreferences`) e `PontoRepository`.
+- `domain/` — Regras puras e testáveis: decisão automática de Entrada/Saída e cálculo de horas (`WorkdayCalculator`) e cálculo do próximo lembrete (`NextClockInCalculator`).
+- `notification/` — Canal e exibição de notificações (`NotificationHelper`), agendamento via `AlarmManager` (`NextClockInScheduler`), `ClockInReminderReceiver` e `BootCompletedReceiver`.
+- `ui/` — Telas Jetpack Compose (`ClockInScreen`, `HistoryScreen`), diálogos de edição/configuração (`PunchDialogs`, `SettingsDialog`) e `PontoViewModel`.
+- `test/` — Testes unitários (`WorkdayAndNextClockInTest`) validando alternância Entrada/Saída, cálculo de horas e regras de notificação.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ponto Clock-in</string>
+    <string name="notification_channel_name">Lembretes de Clock-in</string>
+    <string name="notification_channel_desc">Notificações para o próximo registro de ponto nos dias em que você deu entrada</string>
+</resources>
