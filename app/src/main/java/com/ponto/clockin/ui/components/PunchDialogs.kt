@@ -102,7 +102,7 @@ fun DeletePunchDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Excluir batida?") },
-        text = { Text("Deseja remover o registro "$punchLabel"? Essa ação não pode ser desfeita.") },
+        text = { Text("Deseja remover o registro \"$punchLabel\"? Essa ação não pode ser desfeita.") },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text("Excluir")
