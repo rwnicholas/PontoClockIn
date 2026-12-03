@@ -36,3 +36,7 @@ Aplicativo Android nativo (Kotlin + Jetpack Compose + Material 3 + Room) para ma
 - `notification/` — Canal e exibição de notificações (`NotificationHelper`), agendamento via `AlarmManager` (`NextClockInScheduler`), `ClockInReminderReceiver` e `BootCompletedReceiver`.
 - `ui/` — Telas Jetpack Compose (`ClockInScreen`, `HistoryScreen`), diálogos de edição/configuração (`PunchDialogs`, `SettingsDialog`) e `PontoViewModel`.
 - `test/` — Testes unitários (`WorkdayAndNextClockInTest`) validando alternância Entrada/Saída, cálculo de horas e regras de notificação.
+
+## Licença
+
+Este projeto está licenciado sob a [Licença MIT](LICENSE).
