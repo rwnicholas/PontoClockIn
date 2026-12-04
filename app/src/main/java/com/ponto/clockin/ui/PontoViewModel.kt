@@ -7,6 +7,8 @@ import com.ponto.clockin.data.PontoRepository
 import com.ponto.clockin.data.PunchType
 import com.ponto.clockin.data.ScheduleConfig
 import com.ponto.clockin.data.TimePunchEntity
+import com.ponto.clockin.domain.HoursBankCalculator
+import com.ponto.clockin.domain.MonthlyHoursBank
 import com.ponto.clockin.domain.NextClockInCalculator
 import com.ponto.clockin.domain.NextClockInPlan
 import com.ponto.clockin.domain.WorkdayCalculator
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 data class DaySummary(
@@ -60,6 +63,9 @@ class PontoViewModel(
 
     private val _selectedHistoryDate = MutableStateFlow(LocalDate.now())
     val selectedHistoryDate: StateFlow<LocalDate> = _selectedHistoryDate.asStateFlow()
+
+    private val _selectedBankMonth = MutableStateFlow(YearMonth.now())
+    val selectedBankMonth: StateFlow<YearMonth> = _selectedBankMonth.asStateFlow()
 
     val scheduleConfig: StateFlow<ScheduleConfig> = repository.scheduleConfig
 
@@ -138,6 +144,35 @@ class PontoViewModel(
         initialValue = emptyList()
     )
 
+    val monthlyHoursBank: StateFlow<MonthlyHoursBank> = combine(
+        _selectedBankMonth,
+        repository.observeAllPunches(),
+        repository.scheduleConfig,
+        tickerFlow
+    ) { month, allPunches, config, nowMillis ->
+        HoursBankCalculator.calculateMonthlyBank(
+            month = month,
+            allPunches = allPunches,
+            config = config,
+            today = LocalDate.now(),
+            nowMillis = nowMillis
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = MonthlyHoursBank(
+            month = YearMonth.now(),
+            dailyTargetMinutes = repository.scheduleConfig.value.dailyWorkMinutes,
+            dailyToleranceMinutes = repository.scheduleConfig.value.dailyToleranceMinutes,
+            entries = emptyList(),
+            countedDays = 0,
+            extraMinutes = 0L,
+            missingMinutes = 0L,
+            netBalanceMinutes = 0L,
+            hasInProgressToday = false
+        )
+    )
+
     fun onQuickClockIn() {
         viewModelScope.launch {
             val saved = repository.quickClockInNow()
@@ -152,6 +187,14 @@ class PontoViewModel(
 
     fun stepHistoryDate(days: Long) {
         _selectedHistoryDate.value = _selectedHistoryDate.value.plusDays(days)
+    }
+
+    fun selectBankMonth(month: YearMonth) {
+        _selectedBankMonth.value = month
+    }
+
+    fun stepBankMonth(months: Long) {
+        _selectedBankMonth.value = _selectedBankMonth.value.plusMonths(months)
     }
 
     fun addManualPunch(date: LocalDate, time: LocalTime, type: PunchType, note: String) {

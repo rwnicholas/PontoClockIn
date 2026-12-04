@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
@@ -45,9 +46,11 @@ import com.ponto.clockin.ui.components.PunchEditorDialog
 import com.ponto.clockin.ui.components.SettingsDialog
 import com.ponto.clockin.ui.screens.ClockInScreen
 import com.ponto.clockin.ui.screens.HistoryScreen
+import com.ponto.clockin.ui.screens.HoursBankScreen
 import com.ponto.clockin.ui.theme.PontoClockInTheme
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 class MainActivity : ComponentActivity() {
@@ -77,6 +80,7 @@ private fun PontoRootScreen(viewModel: PontoViewModel) {
     val selectedDate by viewModel.selectedHistoryDate.collectAsStateWithLifecycle()
     val selectedDatePunches by viewModel.selectedDatePunches.collectAsStateWithLifecycle()
     val allDaySummaries by viewModel.allDaySummaries.collectAsStateWithLifecycle()
+    val monthlyHoursBank by viewModel.monthlyHoursBank.collectAsStateWithLifecycle()
     val scheduleConfig by viewModel.scheduleConfig.collectAsStateWithLifecycle()
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -111,7 +115,12 @@ private fun PontoRootScreen(viewModel: PontoViewModel) {
         topBar = {
             TopAppBar(
                 title = {
-                    Text(if (selectedTab == 0) "Ponto Clock-in" else "Histórico de Batidas")
+                    val title = when (selectedTab) {
+                        0 -> "Ponto Clock-in"
+                        1 -> "Histórico de Batidas"
+                        else -> "Banco de Horas"
+                    }
+                    Text(title)
                 },
                 actions = {
                     IconButton(onClick = { showSettings = true }) {
@@ -138,11 +147,17 @@ private fun PontoRootScreen(viewModel: PontoViewModel) {
                     icon = { Icon(Icons.Default.History, contentDescription = null) },
                     label = { Text("Histórico") }
                 )
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = null) },
+                    label = { Text("Banco") }
+                )
             }
         }
     ) { innerPadding ->
-        if (selectedTab == 0) {
-            ClockInScreen(
+        when (selectedTab) {
+            0 -> ClockInScreen(
                 state = todayState,
                 onClockInClick = { viewModel.onQuickClockIn() },
                 onAddManualClick = { addingForDate = LocalDate.now() },
@@ -150,8 +165,7 @@ private fun PontoRootScreen(viewModel: PontoViewModel) {
                 onDeletePunch = { deletingPunch = it },
                 modifier = Modifier.padding(innerPadding)
             )
-        } else {
-            HistoryScreen(
+            1 -> HistoryScreen(
                 selectedDate = selectedDate,
                 selectedDatePunches = selectedDatePunches,
                 allDaySummaries = allDaySummaries,
@@ -160,6 +174,16 @@ private fun PontoRootScreen(viewModel: PontoViewModel) {
                 onAddPunchForSelectedDate = { addingForDate = selectedDate },
                 onEditPunch = { editingPunch = it },
                 onDeletePunch = { deletingPunch = it },
+                modifier = Modifier.padding(innerPadding)
+            )
+            else -> HoursBankScreen(
+                bank = monthlyHoursBank,
+                onStepMonth = { viewModel.stepBankMonth(it) },
+                onSelectCurrentMonth = { viewModel.selectBankMonth(YearMonth.now()) },
+                onOpenDayInHistory = { date ->
+                    viewModel.selectHistoryDate(date)
+                    selectedTab = 1
+                },
                 modifier = Modifier.padding(innerPadding)
             )
         }

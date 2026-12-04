@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -30,16 +32,19 @@ fun SettingsDialog(
 ) {
     var notificationsEnabled by remember { mutableStateOf(currentConfig.notificationsEnabled) }
     var dailyWorkText by remember { mutableStateOf(currentConfig.dailyWorkMinutes.toString()) }
+    var dailyToleranceText by remember { mutableStateOf(currentConfig.dailyToleranceMinutes.toString()) }
     var firstShiftText by remember { mutableStateOf(currentConfig.firstShiftMinutes.toString()) }
     var lunchBreakText by remember { mutableStateOf(currentConfig.lunchBreakMinutes.toString()) }
     var advanceText by remember { mutableStateOf(currentConfig.advanceNotifyMinutes.toString()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Configurar lembretes") },
+        title = { Text("Configurações") },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
@@ -68,6 +73,16 @@ fun SettingsDialog(
                     onValueChange = { dailyWorkText = it.filter(Char::isDigit) },
                     label = { Text("Jornada mínima diária (minutos)") },
                     supportingText = { Text("Ex.: 480 = 8h totais no dia") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = dailyToleranceText,
+                    onValueChange = { dailyToleranceText = it.filter(Char::isDigit) },
+                    label = { Text("Tolerância diária do banco (minutos)") },
+                    supportingText = { Text("Ex.: 10 = até ±10min/dia não conta") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
@@ -109,6 +124,7 @@ fun SettingsDialog(
                 onClick = {
                     val updated = ScheduleConfig(
                         dailyWorkMinutes = dailyWorkText.toIntOrNull() ?: currentConfig.dailyWorkMinutes,
+                        dailyToleranceMinutes = dailyToleranceText.toIntOrNull() ?: currentConfig.dailyToleranceMinutes,
                         firstShiftMinutes = firstShiftText.toIntOrNull() ?: currentConfig.firstShiftMinutes,
                         lunchBreakMinutes = lunchBreakText.toIntOrNull() ?: currentConfig.lunchBreakMinutes,
                         advanceNotifyMinutes = advanceText.toIntOrNull() ?: currentConfig.advanceNotifyMinutes,
