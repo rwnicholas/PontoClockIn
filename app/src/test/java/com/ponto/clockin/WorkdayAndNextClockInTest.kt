@@ -2,7 +2,6 @@ package com.ponto.clockin
 
 import com.ponto.clockin.data.PunchType
 import com.ponto.clockin.data.ScheduleConfig
-import com.ponto.clockin.data.PunchType
 import com.ponto.clockin.data.TimePunchEntity
 import com.ponto.clockin.domain.NextClockInCalculator
 import com.ponto.clockin.domain.WorkdayCalculator

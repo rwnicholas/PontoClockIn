@@ -44,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ponto.clockin.data.PunchType
-import com.ponto.clockin.data.PunchType
 import com.ponto.clockin.data.TimePunchEntity
 import com.ponto.clockin.domain.WorkdayCalculator
 import com.ponto.clockin.ui.TodayUiState

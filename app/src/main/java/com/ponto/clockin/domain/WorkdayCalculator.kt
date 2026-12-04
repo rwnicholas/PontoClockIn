@@ -1,7 +1,6 @@
 package com.ponto.clockin.domain
 
 import com.ponto.clockin.data.PunchType
-import com.ponto.clockin.data.PunchType
 import com.ponto.clockin.data.TimePunchEntity
 import java.util.Locale
 

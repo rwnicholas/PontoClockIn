@@ -2,7 +2,6 @@ package com.ponto.clockin.domain
 
 import com.ponto.clockin.data.PunchType
 import com.ponto.clockin.data.ScheduleConfig
-import com.ponto.clockin.data.PunchType
 import com.ponto.clockin.data.TimePunchEntity
 
 data class NextClockInPlan(

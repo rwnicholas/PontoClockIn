@@ -196,7 +196,7 @@ fun HistoryScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Sem registros neste dia. Use "Adicionar" para lançar uma batida retroativa.",
+                        text = "Sem registros neste dia. Use \"Adicionar\" para lançar uma batida retroativa.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
