@@ -8,9 +8,9 @@ Aplicativo Android nativo (Kotlin + Jetpack Compose + Material 3 + Room) para ma
 - **Notificação automática do próximo Clock-in**: dispara somente nos dias em que você registrar uma **Entrada**. Agenda via `AlarmManager` (com restauração automática após reinicialização do aparelho via `BootCompletedReceiver`):
   - 1ª Entrada → avisa a **Saída (Intervalo)** após o 1º turno (padrão: 4h).
   - Saída (Intervalo) → avisa a **Entrada (Retorno)** após o intervalo (padrão: 1h).
-  - 2ª Entrada → avisa a **Saída (Fim do expediente)** após o 2º turno (padrão: 4h).
+  - 2ª Entrada → avisa a **Saída (Fim do expediente)** após o tempo restante para completar a jornada mínima diária (padrão: 8h totais).
   - Ao editar ou excluir batidas de hoje, o lembrete é recalculado automaticamente.
-- **Configurações flexíveis**: ícone de engrenagem no topo permite ajustar a duração do 1º turno, intervalo, 2º turno, antecedência da notificação (em minutos) e ativar/desativar avisos.
+- **Configurações flexíveis**: ícone de engrenagem no topo permite ajustar a jornada mínima diária, duração do 1º turno, intervalo, antecedência da notificação (em minutos) e ativar/desativar avisos.
 - **Visualização e edição de hoje e dias anteriores**:
   - Na aba **Clock-in**, visualize, adicione, altere (horário, tipo Entrada/Saída e observação) ou exclua batidas de hoje.
   - Na aba **Histórico**, navegue por qualquer data anterior usando as setas ou o seletor de calendário, veja o resumo de horas trabalhadas por dia e edite ou lance batidas retroativas.

@@ -29,9 +29,9 @@ fun SettingsDialog(
     onSave: (ScheduleConfig) -> Unit
 ) {
     var notificationsEnabled by remember { mutableStateOf(currentConfig.notificationsEnabled) }
+    var dailyWorkText by remember { mutableStateOf(currentConfig.dailyWorkMinutes.toString()) }
     var firstShiftText by remember { mutableStateOf(currentConfig.firstShiftMinutes.toString()) }
     var lunchBreakText by remember { mutableStateOf(currentConfig.lunchBreakMinutes.toString()) }
-    var secondShiftText by remember { mutableStateOf(currentConfig.secondShiftMinutes.toString()) }
     var advanceText by remember { mutableStateOf(currentConfig.advanceNotifyMinutes.toString()) }
 
     AlertDialog(
@@ -64,6 +64,16 @@ fun SettingsDialog(
                 )
 
                 OutlinedTextField(
+                    value = dailyWorkText,
+                    onValueChange = { dailyWorkText = it.filter(Char::isDigit) },
+                    label = { Text("Jornada mínima diária (minutos)") },
+                    supportingText = { Text("Ex.: 480 = 8h totais no dia") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
                     value = firstShiftText,
                     onValueChange = { firstShiftText = it.filter(Char::isDigit) },
                     label = { Text("1º turno até intervalo (minutos)") },
@@ -84,16 +94,6 @@ fun SettingsDialog(
                 )
 
                 OutlinedTextField(
-                    value = secondShiftText,
-                    onValueChange = { secondShiftText = it.filter(Char::isDigit) },
-                    label = { Text("2º turno até saída final (minutos)") },
-                    supportingText = { Text("Ex.: 240 = 4h") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
                     value = advanceText,
                     onValueChange = { advanceText = it.filter(Char::isDigit) },
                     label = { Text("Avisar antes (minutos)") },
@@ -108,9 +108,9 @@ fun SettingsDialog(
             TextButton(
                 onClick = {
                     val updated = ScheduleConfig(
+                        dailyWorkMinutes = dailyWorkText.toIntOrNull() ?: currentConfig.dailyWorkMinutes,
                         firstShiftMinutes = firstShiftText.toIntOrNull() ?: currentConfig.firstShiftMinutes,
                         lunchBreakMinutes = lunchBreakText.toIntOrNull() ?: currentConfig.lunchBreakMinutes,
-                        secondShiftMinutes = secondShiftText.toIntOrNull() ?: currentConfig.secondShiftMinutes,
                         advanceNotifyMinutes = advanceText.toIntOrNull() ?: currentConfig.advanceNotifyMinutes,
                         notificationsEnabled = notificationsEnabled
                     )
