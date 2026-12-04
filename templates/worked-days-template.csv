@@ -1,0 +1,9 @@
+date,time,type,note
+2026-12-01,08:00,ENTRADA,Início do expediente
+2026-12-01,12:00,SAIDA,Almoço
+2026-12-01,13:00,ENTRADA,Retorno do almoço
+2026-12-01,17:00,SAIDA,Fim do expediente
+2026-12-02,08:05,ENTRADA,
+2026-12-02,12:15,SAIDA,
+2026-12-02,13:15,ENTRADA,
+2026-12-02,17:30,SAIDA,Hora extra

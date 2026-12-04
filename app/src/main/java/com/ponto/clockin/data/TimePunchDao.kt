@@ -20,8 +20,14 @@ interface TimePunchDao {
     @Query("SELECT * FROM time_punches ORDER BY dateEpochDay DESC, timestampMillis ASC")
     fun observeAllPunches(): Flow<List<TimePunchEntity>>
 
+    @Query("SELECT * FROM time_punches WHERE dateEpochDay BETWEEN :startEpochDay AND :endEpochDay ORDER BY dateEpochDay ASC, timestampMillis ASC")
+    suspend fun getPunchesInRange(startEpochDay: Long, endEpochDay: Long): List<TimePunchEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(punch: TimePunchEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(punches: List<TimePunchEntity>)
 
     @Update
     suspend fun update(punch: TimePunchEntity)

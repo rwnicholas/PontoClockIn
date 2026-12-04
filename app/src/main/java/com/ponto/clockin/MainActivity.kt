@@ -32,11 +32,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.ponto.clockin.data.PunchType
 import com.ponto.clockin.data.TimePunchEntity
 import com.ponto.clockin.domain.WorkdayCalculator
@@ -74,6 +78,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PontoRootScreen(viewModel: PontoViewModel) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     val todayState by viewModel.todayUiState.collectAsStateWithLifecycle()
@@ -92,6 +97,51 @@ private fun PontoRootScreen(viewModel: PontoViewModel) {
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { }
+
+    val exportCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            val targetMonth = monthlyHoursBank.month
+            coroutineScope.launch {
+                try {
+                    val (csv, count) = viewModel.buildMonthExportCsv(targetMonth)
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            out.write(csv.toByteArray(Charsets.UTF_8))
+                        } ?: error("Não foi possível abrir o arquivo para escrita")
+                    }
+                    val msg = if (count == 0) {
+                        "Modelo CSV exportado para $targetMonth (sem batidas)"
+                    } else {
+                        "Exportado: $count batida(s) de $targetMonth"
+                    }
+                    viewModel.notifyFeedback(msg)
+                } catch (e: Exception) {
+                    viewModel.notifyFeedback("Erro ao exportar CSV: ${e.message ?: "falha"}")
+                }
+            }
+        }
+    }
+
+    val importCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                try {
+                    val csvText = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+                            it.readText()
+                        } ?: error("Não foi possível ler o arquivo selecionado")
+                    }
+                    viewModel.importPunchesFromCsv(csvText)
+                } catch (e: Exception) {
+                    viewModel.notifyFeedback("Erro ao importar CSV: ${e.message ?: "falha"}")
+                }
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -180,6 +230,12 @@ private fun PontoRootScreen(viewModel: PontoViewModel) {
                 bank = monthlyHoursBank,
                 onStepMonth = { viewModel.stepBankMonth(it) },
                 onSelectCurrentMonth = { viewModel.selectBankMonth(YearMonth.now()) },
+                onExportMonthCsv = {
+                    exportCsvLauncher.launch("PontoClockIn-${monthlyHoursBank.month}.csv")
+                },
+                onImportMonthCsv = {
+                    importCsvLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*"))
+                },
                 onOpenDayInHistory = { date ->
                     viewModel.selectHistoryDate(date)
                     selectedTab = 1

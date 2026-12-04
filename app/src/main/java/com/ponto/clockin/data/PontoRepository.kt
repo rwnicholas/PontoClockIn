@@ -1,5 +1,6 @@
 package com.ponto.clockin.data
 
+import com.ponto.clockin.domain.MonthCsvCodec
 import com.ponto.clockin.domain.NextClockInCalculator
 import com.ponto.clockin.domain.NextClockInPlan
 import com.ponto.clockin.domain.WorkdayCalculator
@@ -8,7 +9,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
+
+data class CsvImportSummary(
+    val importedCount: Int,
+    val skippedDuplicatesCount: Int,
+    val invalidRowsCount: Int,
+    val primaryMonth: YearMonth?
+)
 
 class PontoRepository(
     private val dao: TimePunchDao,
@@ -116,5 +125,64 @@ class PontoRepository(
             scheduler.cancel()
         }
         return plan
+    }
+
+    suspend fun exportMonthCsv(month: YearMonth): Pair<String, Int> {
+        val startEpoch = month.atDay(1).toEpochDay()
+        val endEpoch = month.atEndOfMonth().toEpochDay()
+        val punches = dao.getPunchesInRange(startEpoch, endEpoch)
+        val csv = MonthCsvCodec.exportMonth(month, punches)
+        return csv to punches.size
+    }
+
+    suspend fun importCsv(csvContent: String): CsvImportSummary {
+        val parsed = MonthCsvCodec.parse(csvContent)
+        if (parsed.punches.isEmpty()) {
+            return CsvImportSummary(
+                importedCount = 0,
+                skippedDuplicatesCount = 0,
+                invalidRowsCount = parsed.invalidLineCount,
+                primaryMonth = null
+            )
+        }
+
+        val minDay = parsed.punches.minOf { it.dateEpochDay }
+        val maxDay = parsed.punches.maxOf { it.dateEpochDay }
+        val existingKeys = dao.getPunchesInRange(minDay, maxDay)
+            .map { Triple(it.dateEpochDay, it.timestampMillis, it.type) }
+            .toMutableSet()
+
+        val toInsert = mutableListOf<TimePunchEntity>()
+        var skippedDuplicates = 0
+
+        for (punch in parsed.punches) {
+            val key = Triple(punch.dateEpochDay, punch.timestampMillis, punch.type)
+            if (existingKeys.add(key)) {
+                toInsert += punch
+            } else {
+                skippedDuplicates++
+            }
+        }
+
+        if (toInsert.isNotEmpty()) {
+            dao.insertAll(toInsert)
+            val todayEpoch = LocalDate.now().toEpochDay()
+            if (toInsert.any { it.dateEpochDay == todayEpoch }) {
+                syncTodayNotification()
+            }
+        }
+
+        val primaryMonth = parsed.punches
+            .groupingBy { YearMonth.from(it.localDate()) }
+            .eachCount()
+            .maxByOrNull { it.value }
+            ?.key
+
+        return CsvImportSummary(
+            importedCount = toInsert.size,
+            skippedDuplicatesCount = skippedDuplicates,
+            invalidRowsCount = parsed.invalidLineCount,
+            primaryMonth = primaryMonth
+        )
     }
 }

@@ -221,7 +221,47 @@ class PontoViewModel(
     fun saveScheduleConfig(config: ScheduleConfig) {
         viewModelScope.launch {
             repository.updateScheduleConfig(config)
-            _feedbackMessages.emit("Configurações de lembrete salvas")
+            _feedbackMessages.emit("Configurações salvas")
+        }
+    }
+
+    suspend fun buildMonthExportCsv(month: YearMonth): Pair<String, Int> {
+        return repository.exportMonthCsv(month)
+    }
+
+    fun importPunchesFromCsv(csvContent: String) {
+        viewModelScope.launch {
+            val summary = repository.importCsv(csvContent)
+            summary.primaryMonth?.let { _selectedBankMonth.value = it }
+
+            val message = when {
+                summary.importedCount > 0 -> {
+                    val extras = buildList {
+                        if (summary.skippedDuplicatesCount > 0) {
+                            add("${summary.skippedDuplicatesCount} duplicada(s)")
+                        }
+                        if (summary.invalidRowsCount > 0) {
+                            add("${summary.invalidRowsCount} inválida(s)")
+                        }
+                    }
+                    if (extras.isEmpty()) {
+                        "${summary.importedCount} batida(s) importada(s)"
+                    } else {
+                        "${summary.importedCount} batida(s) importada(s) (${extras.joinToString(", ")} ignoradas)"
+                    }
+                }
+                summary.skippedDuplicatesCount > 0 ->
+                    "Nenhuma batida nova (${summary.skippedDuplicatesCount} já existiam)"
+                else ->
+                    "Nenhuma batida válida encontrada no CSV"
+            }
+            _feedbackMessages.emit(message)
+        }
+    }
+
+    fun notifyFeedback(message: String) {
+        viewModelScope.launch {
+            _feedbackMessages.emit(message)
         }
     }
 

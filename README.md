@@ -12,6 +12,25 @@ Aplicativo Android nativo (Kotlin + Jetpack Compose + Material 3 + Room) para ma
   - Ao editar ou excluir batidas de hoje, o lembrete é recalculado automaticamente.
 - **Configurações flexíveis**: ícone de engrenagem no topo permite ajustar a jornada mínima diária, tolerância diária do banco de horas (padrão: ±10 min), duração do 1º turno, intervalo, antecedência da notificação (em minutos) e ativar/desativar avisos.
 - **Banco de Horas mensal**: na aba **Banco**, acompanhe mês a mês o saldo líquido (extras ou horas a compensar), considerando apenas os dias com batidas registradas e ignorando variações diárias dentro da tolerância configurada.
+- **Importar e exportar CSV mensal**: na aba **Banco**, exporte os dias trabalhados do mês em CSV (`PontoClockIn-YYYY-MM.csv`) ou importe registros gerados por outro aplicativo seguindo o modelo em [`templates/worked-days-template.csv`](templates/worked-days-template.csv).
+
+## Formato de Importação / Exportação (CSV)
+
+O arquivo modelo fica em [`templates/worked-days-template.csv`](templates/worked-days-template.csv) (UTF-8, uma batida por linha):
+
+```csv
+date,time,type,note
+2026-12-01,08:00,ENTRADA,Início do expediente
+2026-12-01,12:00,SAIDA,Almoço
+2026-12-01,13:00,ENTRADA,Retorno do almoço
+2026-12-01,17:00,SAIDA,Fim do expediente
+```
+
+- `date`: data no formato ISO `YYYY-MM-DD`.
+- `time`: horário em 24h (`HH:mm` ou `HH:mm:ss`).
+- `type`: `ENTRADA` ou `SAIDA` (na importação também aceita `SAÍDA`, `IN`, `OUT`, `CLOCK_IN`, `CLOCK_OUT`).
+- `note`: observação opcional (campos com vírgula ou aspas devem seguir padrão RFC 4180).
+- Batidas idênticas (`date`, `time`, `type`) já existentes são ignoradas na importação para evitar duplicidade.
 - **Visualização e edição de hoje e dias anteriores**:
   - Na aba **Clock-in**, visualize, adicione, altere (horário, tipo Entrada/Saída e observação) ou exclua batidas de hoje.
   - Na aba **Histórico**, navegue por qualquer data anterior usando as setas ou o seletor de calendário, veja o resumo de horas trabalhadas por dia e edite ou lance batidas retroativas.
