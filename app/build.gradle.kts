@@ -5,6 +5,29 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val resolvedVersionName: String =
+    System.getenv("VERSION_NAME")
+        ?.trim()
+        ?.removePrefix("v")
+        ?.takeIf { it.isNotEmpty() }
+        ?: "1.0.0"
+
+val resolvedVersionCode: Int =
+    System.getenv("VERSION_CODE")
+        ?.trim()
+        ?.toIntOrNull()
+        ?: run {
+            val coreVersion = resolvedVersionName.substringBefore("-")
+            val parts = coreVersion.split(".").map { it.toIntOrNull() ?: 0 }
+            val major = parts.getOrElse(0) { 1 }
+            val minor = parts.getOrElse(1) { 0 }
+            val patch = parts.getOrElse(2) { 0 }
+            major * 10_000 + minor * 100 + patch
+        }
+
+val keystoreFilePath: String? = System.getenv("KEYSTORE_FILE")?.trim()?.takeIf { it.isNotEmpty() }
+val hasReleaseKeystore: Boolean = keystoreFilePath != null && file(keystoreFilePath).exists()
+
 android {
     namespace = "com.ponto.clockin"
     compileSdk = 35
@@ -13,15 +36,31 @@ android {
         applicationId = "com.ponto.clockin"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = resolvedVersionCode
+        versionName = resolvedVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = file(keystoreFilePath!!)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
