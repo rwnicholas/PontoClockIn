@@ -225,6 +225,12 @@ class PontoViewModel(
         }
     }
 
+    fun syncTodayNotification() {
+        viewModelScope.launch {
+            repository.syncTodayNotification()
+        }
+    }
+
     suspend fun buildMonthExportCsv(month: YearMonth): Pair<String, Int> {
         return repository.exportMonthCsv(month)
     }

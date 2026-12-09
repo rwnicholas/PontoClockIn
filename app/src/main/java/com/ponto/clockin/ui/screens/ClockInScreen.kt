@@ -67,6 +67,8 @@ fun ClockInScreen(
     onAddManualClick: () -> Unit,
     onEditPunch: (TimePunchEntity) -> Unit,
     onDeletePunch: (TimePunchEntity) -> Unit,
+    exactAlarmMissing: Boolean = false,
+    onRequestExactAlarm: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
@@ -160,6 +162,44 @@ fun ClockInScreen(
                     subtitle = "Automático: ${state.nextPunchType.label}",
                     modifier = Modifier.weight(1f)
                 )
+            }
+        }
+
+        if (exactAlarmMissing) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Alarmes exatos desativados",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            Text(
+                                text = "Ative para receber lembretes com o app fechado.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        OutlinedButton(onClick = onRequestExactAlarm) {
+                            Text("Ativar")
+                        }
+                    }
+                }
             }
         }
 

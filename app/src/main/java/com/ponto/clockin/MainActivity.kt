@@ -1,9 +1,14 @@
 package com.ponto.clockin
 
 import android.Manifest
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -72,6 +77,11 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.syncTodayNotification()
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,6 +103,12 @@ private fun PontoRootScreen(viewModel: PontoViewModel) {
     var editingPunch by remember { mutableStateOf<TimePunchEntity?>(null) }
     var deletingPunch by remember { mutableStateOf<TimePunchEntity?>(null) }
     var addingForDate by remember { mutableStateOf<LocalDate?>(null) }
+    val exactAlarmMissing = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmManager.canScheduleExactAlarms().not()
+    } else {
+        false
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -213,6 +229,16 @@ private fun PontoRootScreen(viewModel: PontoViewModel) {
                 onAddManualClick = { addingForDate = LocalDate.now() },
                 onEditPunch = { editingPunch = it },
                 onDeletePunch = { deletingPunch = it },
+                exactAlarmMissing = exactAlarmMissing,
+                onRequestExactAlarm = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val intent = Intent(
+                            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            Uri.parse("package:${context.packageName}")
+                        )
+                        context.startActivity(intent)
+                    }
+                },
                 modifier = Modifier.padding(innerPadding)
             )
             1 -> HistoryScreen(

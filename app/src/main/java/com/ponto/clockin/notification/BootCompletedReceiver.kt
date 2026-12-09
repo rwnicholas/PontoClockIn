@@ -1,5 +1,6 @@
 package com.ponto.clockin.notification
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -14,14 +15,15 @@ import java.time.LocalDate
 class BootCompletedReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        if (intent.action !in RESCHEDULE_ACTIONS) return
 
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val dao = PontoDatabase.getInstance(context).timePunchDao()
-                val prefs = SchedulePreferences(context)
-                val scheduler = NextClockInScheduler(context)
+                val appContext = context.applicationContext
+                val dao = PontoDatabase.getInstance(appContext).timePunchDao()
+                val prefs = SchedulePreferences(appContext)
+                val scheduler = NextClockInScheduler(appContext)
 
                 val todayEpochDay = LocalDate.now().toEpochDay()
                 val todayPunches = dao.getPunchesForDay(todayEpochDay)
@@ -38,5 +40,15 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+
+    companion object {
+        private val RESCHEDULE_ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
+        )
     }
 }
